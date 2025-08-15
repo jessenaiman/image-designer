@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { getImprovedPrompt } from '@/app/actions';
+import { getImprovedPrompt, generateImageAction } from '@/app/actions';
 import type { GeneratedImage, ImageSize } from '@/lib/types';
 import { imageDimensions } from '@/lib/types';
 
@@ -70,19 +70,25 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setGenerating(true);
     
-    // Simulate AI generation delay
-    await new Promise(resolve => setTimeout(resolve, 2500));
-    
-    const { width, height } = imageDimensions[values.size];
-    const newImage: GeneratedImage = {
-      id: new Date().toISOString(),
-      prompt: values.prompt,
-      size: values.size,
-      url: `https://placehold.co/${width}x${height}.png?text=...`,
-    };
-    
-    onImageGenerated(newImage);
-    form.reset({ ...values, prompt: '' });
+    const result = await generateImageAction(values);
+
+    if (result.success && result.url) {
+        const newImage: GeneratedImage = {
+            id: new Date().toISOString(),
+            prompt: values.prompt,
+            size: values.size,
+            url: result.url,
+        };
+        onImageGenerated(newImage);
+        form.reset({ ...values, prompt: '' });
+    } else {
+        toast({
+            title: 'Image Generation Failed',
+            description: result.error || 'An unexpected error occurred.',
+            variant: 'destructive',
+        });
+        setGenerating(false);
+    }
   };
   
   return (

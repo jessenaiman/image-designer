@@ -18,18 +18,29 @@ export function GalleryItem({ image }: GalleryItemProps) {
 
   const handleDownload = async () => {
     try {
-      // Since placehold.co serves the image directly, we fetch it as a blob
-      const response = await fetch(image.url);
-      if (!response.ok) throw new Error('Network response was not ok.');
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
+      const isDataUrl = image.url.startsWith('data:');
+      
+      let imageUrl = image.url;
+
+      if (!isDataUrl) {
+        // If it's a regular URL, fetch as blob
+        const response = await fetch(image.url);
+        if (!response.ok) throw new Error('Network response was not ok.');
+        const blob = await response.blob();
+        imageUrl = window.URL.createObjectURL(blob);
+      }
+      
       const a = document.createElement('a');
-      a.href = url;
+      a.href = imageUrl;
       a.download = `ai-visionary-${image.id}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      window.URL.revokeObjectURL(url);
+
+      if (!isDataUrl) {
+         window.URL.revokeObjectURL(imageUrl);
+      }
+
       toast({
         title: 'Download Started',
         description: 'Your image is being downloaded.',
