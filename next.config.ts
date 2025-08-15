@@ -17,8 +17,6 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       },
     ],
-    // Allow data URLs for generated images
-    allowFutureImage: true,
   },
 };
 
