@@ -1,27 +1,15 @@
+
 'use server';
 
 /**
  * @fileOverview A Genkit flow for generating images from a text prompt.
  *
  * - generateImage - A function that handles the image generation process.
- * - GenerateImageInput - The input type for the generateImage function.
- * - GenerateImageOutput - The return type for the generateImage function.
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-import { imageDimensions } from '@/lib/types';
-
-export const GenerateImageInputSchema = z.object({
-  prompt: z.string().describe('The text prompt to generate an image from.'),
-  size: z.custom<keyof typeof imageDimensions>(val => Object.keys(imageDimensions).includes(val as string)),
-});
-export type GenerateImageInput = z.infer<typeof GenerateImageInputSchema>;
-
-export const GenerateImageOutputSchema = z.object({
-  url: z.string().describe("The data URI of the generated image. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
-});
-export type GenerateImageOutput = z.infer<typeof GenerateImageOutputSchema>;
+import type { GenerateImageInput, GenerateImageOutput } from '@/lib/types';
+import { GenerateImageInputSchema, GenerateImageOutputSchema, imageDimensions } from '@/lib/types';
 
 export async function generateImage(input: GenerateImageInput): Promise<GenerateImageOutput> {
   return generateImageFlow(input);

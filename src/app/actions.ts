@@ -1,9 +1,9 @@
 'use server';
 
 import { improvePrompt } from '@/ai/flows/improve-prompt';
-import { generateImage, GenerateImageInput } from '@/ai/flows/generate-image';
+import { generateImage } from '@/ai/flows/generate-image';
 import { z } from 'zod';
-import { GenerateImageInputSchema } from '@/ai/flows/generate-image';
+import { GenerateImageInputSchema, type GenerateImageInput } from '@/lib/types';
 
 export async function getImprovedPrompt(prompt: string) {
   if (!prompt) {
