@@ -35,22 +35,42 @@ export const imageDimensions: {
   },
 };
 
+export type GenerationEngine = 'pollinations' | 'genkit';
+
+export const generationEngines: {
+  [key in GenerationEngine]: {
+    name: string;
+    description: string;
+  }
+} = {
+  'pollinations': {
+    name: 'Pollinations.ai',
+    description: 'A fast and free-to-use image generation service.'
+  },
+  'genkit': {
+    name: 'Genkit (Gemini)',
+    description: 'Powered by Google\'s Gemini model for advanced results.'
+  }
+};
+
 export interface GeneratedImage {
   id: string;
   url: string;
   prompt: string;
   size: ImageSize;
+  engine: GenerationEngine;
 }
 
 // Schemas for generate-image flow
 export const GenerateImageInputSchema = z.object({
   prompt: z.string().describe('The text prompt to generate an image from.'),
   size: z.enum(Object.keys(imageDimensions) as [keyof typeof imageDimensions, ...(keyof typeof imageDimensions)[]]),
+  engine: z.enum(Object.keys(generationEngines) as [keyof typeof generationEngines, ...(keyof typeof generationEngines)[]]),
 });
 export type GenerateImageInput = z.infer<typeof GenerateImageInputSchema>;
 
 export const GenerateImageOutputSchema = z.object({
-  url: z.string().describe("The data URI of the generated image. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
+  url: z.string().describe("The data URI or a public URL of the generated image."),
 });
 export type GenerateImageOutput = z.infer<typeof GenerateImageOutputSchema>;
 

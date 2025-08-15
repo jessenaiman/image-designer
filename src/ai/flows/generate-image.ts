@@ -2,7 +2,7 @@
 'use server';
 
 /**
- * @fileOverview A Genkit flow for generating images from a text prompt.
+ * @fileOverview A Genkit flow for generating images from a text prompt using different engines.
  *
  * - generateImage - A function that handles the image generation process.
  */
@@ -23,32 +23,30 @@ const generateImageFlow = ai.defineFlow(
   },
   async (input) => {
     const { width, height } = imageDimensions[input.size];
-    const encodedPrompt = encodeURIComponent(input.prompt);
-    
-    // Using Pollinations.ai API
-    const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=42&nologo=true`;
 
-    try {
-        const response = await fetch(imageUrl);
-        if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(`Pollinations API Error: ${errorText}`);
+    if (input.engine === 'pollinations') {
+        const encodedPrompt = encodeURIComponent(input.prompt);
+        // Using Pollinations.ai API - returns a direct URL
+        const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=42&nologo=true`;
+        return { url: imageUrl };
+    } else { // 'genkit' engine
+        const { media } = await ai.generate({
+            model: 'googleai/gemini-2.0-flash-preview-image-generation',
+            prompt: input.prompt,
+            config: {
+                responseModalities: ['TEXT', 'IMAGE'],
+                width,
+                height,
+            },
+        });
+        
+        const generatedImage = media[0];
+        if (!generatedImage || !generatedImage.url) {
+            throw new Error('Genkit did not return an image.');
         }
         
-        const imageBuffer = await response.arrayBuffer();
-        const base64Image = Buffer.from(imageBuffer).toString('base64');
-        
-        // Determine mime type from response headers if possible, otherwise default.
-        const contentType = response.headers.get('content-type') || 'image/jpeg';
-        
-        const dataUrl = `data:${contentType};base64,${base64Image}`;
-
-        return {
-            url: dataUrl,
-        };
-    } catch (error) {
-        console.error('Error fetching from Pollinations.ai:', error);
-        throw new Error('Failed to generate image using Pollinations.ai.');
+        // Genkit returns a data URI
+        return { url: generatedImage.url };
     }
   }
 );

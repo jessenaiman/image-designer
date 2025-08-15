@@ -26,9 +26,12 @@ export async function generateImageAction(input: GenerateImageInput) {
         return { success: true, url: result.url };
     } catch (error) {
         if (error instanceof z.ZodError) {
+            console.error('Zod Error:', error.flatten());
             return { success: false, error: 'Invalid input for image generation.' };
         }
         console.error('Error generating image:', error);
-        return { success: false, error: 'Failed to generate image. Please try again.' };
+        // Check for specific error messages if any
+        const errorMessage = (error instanceof Error) ? error.message : 'An unexpected error occurred.';
+        return { success: false, error: `Failed to generate image. ${errorMessage}` };
     }
 }

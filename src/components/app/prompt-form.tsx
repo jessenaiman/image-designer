@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Wand2, Sparkles, Loader2, Info } from 'lucide-react';
+import { Wand2, Sparkles, Loader2, Info, BrainCircuit } from 'lucide-react';
 import Image from 'next/image';
 
 import { Button } from '@/components/ui/button';
@@ -15,8 +15,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { getImprovedPrompt, generateImageAction } from '@/app/actions';
-import type { GeneratedImage, ImageSize } from '@/lib/types';
-import { imageDimensions } from '@/lib/types';
+import type { GeneratedImage, ImageSize, GenerationEngine } from '@/lib/types';
+import { imageDimensions, generationEngines } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -24,6 +24,9 @@ const formSchema = z.object({
   prompt: z.string().min(10, 'Please enter a more descriptive prompt (at least 10 characters).'),
   size: z.custom<ImageSize>(val => Object.keys(imageDimensions).includes(val as string), {
     message: 'Please select a valid image size.',
+  }),
+  engine: z.custom<GenerationEngine>(val => Object.keys(generationEngines).includes(val as string), {
+    message: 'Please select a valid generation engine.',
   }),
 });
 
@@ -44,6 +47,7 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
     defaultValues: {
       prompt: '',
       size: '1024x1024',
+      engine: 'pollinations',
     },
   });
 
@@ -51,8 +55,8 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
     const prompt = form.getValues('prompt');
     if (!prompt) {
       toast({
-        title: 'Uh oh!',
-        description: 'Please enter a prompt before using the AI Co-pilot.',
+        title: 'Prompt is empty',
+        description: 'Please enter a prompt before using the AI Co-pilot to get a suggestion.',
         variant: 'destructive',
       });
       return;
@@ -84,9 +88,10 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
             prompt: values.prompt,
             size: values.size,
             url: result.url,
+            engine: values.engine,
         };
         onImageGenerated(newImage);
-        form.reset({ ...values, prompt: '' });
+        form.reset({ ...form.getValues(), prompt: '' });
     } else {
         toast({
             title: 'Image Generation Failed',
@@ -104,6 +109,7 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
   }
 
   const selectedDimension = imageDimensions[selectedSize];
+  const isGenerating = form.formState.isSubmitting;
   
   return (
     <>
@@ -114,7 +120,7 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
             name="prompt"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="sr-only">Prompt</FormLabel>
+                <FormLabel className="font-bold text-lg">Enter Your Prompt</FormLabel>
                 <FormControl>
                   <Textarea
                     placeholder="A cinematic shot of a raccoon in a library, wearing a monocle, style of Wes Anderson..."
@@ -126,13 +132,14 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
               </FormItem>
             )}
           />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
              <FormField
                 control={form.control}
                 name="size"
                 render={({ field }) => (
-                  <FormItem className="md:col-span-1">
-                    <Select onValueChange={handleSizeChange} defaultValue={field.value}>
+                  <FormItem>
+                    <FormLabel>Aspect Ratio</FormLabel>
+                    <Select onValueChange={handleSizeChange} defaultValue={field.value} disabled={isGenerating}>
                       <FormControl>
                         <SelectTrigger className="h-12 shadow-md">
                           <SelectValue placeholder="Select image dimensions" />
@@ -147,31 +154,34 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
                   </FormItem>
                 )}
               />
-            <div className="flex gap-4 md:col-span-2">
-                <Button 
-                    type="button" 
-                    variant="secondary" 
-                    className="w-full h-12 shadow-md flex-1 group" 
-                    onClick={handleCopilot}
-                    disabled={isCopilotLoading}
-                >
-                    {isCopilotLoading ? (
-                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    ) : (
-                        <Sparkles className="mr-2 h-5 w-5 text-yellow-400 group-hover:scale-110 transition-transform" />
-                    )}
-                    AI Co-pilot
-                </Button>
-                <Button type="submit" className="w-full h-12 shadow-md flex-1 group" disabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting ? (
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  ) : (
-                    <Wand2 className="mr-2 h-5 w-5 group-hover:rotate-12 transition-transform" />
-                  )}
-                  Generate
-                </Button>
-            </div>
+            <FormField
+              control={form.control}
+              name="engine"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Generation Engine</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isGenerating}>
+                    <FormControl>
+                      <SelectTrigger className="h-12 shadow-md">
+                        <SelectValue placeholder="Select an engine" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {Object.entries(generationEngines).map(([key, { name, description }]) => (
+                          <SelectItem key={key} value={key}>
+                            <div className="flex items-center gap-2">
+                                <BrainCircuit className="h-4 w-4" />
+                                <span>{name}</span>
+                            </div>
+                         </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormItem>
+              )}
+            />
           </div>
+          
           {selectedDimension && (
             <Alert className="mt-4 shadow-md">
               <Info className="h-5 w-5" />
@@ -197,6 +207,31 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
               </AlertDescription>
             </Alert>
           )}
+
+          <div className="flex flex-col sm:flex-row gap-4 mt-6">
+              <Button 
+                  type="button" 
+                  variant="secondary" 
+                  className="w-full h-12 shadow-md flex-1 group" 
+                  onClick={handleCopilot}
+                  disabled={isCopilotLoading || isGenerating}
+              >
+                  {isCopilotLoading ? (
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  ) : (
+                      <Sparkles className="mr-2 h-5 w-5 text-yellow-400 group-hover:scale-110 transition-transform" />
+                  )}
+                  <span>Improve Prompt <span className="hidden sm:inline-block">(AI Co-pilot)</span></span>
+              </Button>
+              <Button type="submit" className="w-full h-12 shadow-md flex-1 group" disabled={isGenerating}>
+                {isGenerating ? (
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                ) : (
+                  <Wand2 className="mr-2 h-5 w-5 group-hover:rotate-12 transition-transform" />
+                )}
+                Create Image
+              </Button>
+          </div>
         </form>
       </Form>
 

@@ -2,12 +2,11 @@
 
 import Image from 'next/image';
 import { DownloadCloud } from 'lucide-react';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import type { GeneratedImage } from '@/lib/types';
+import { TableCell, TableRow } from '@/components/ui/table';
 import { imageDimensions } from '@/lib/types';
-import { cn } from '@/lib/utils';
 
 type GalleryItemProps = {
   image: GeneratedImage;
@@ -23,7 +22,8 @@ export function GalleryItem({ image }: GalleryItemProps) {
       let imageUrl = image.url;
 
       if (!isDataUrl) {
-        // If it's a regular URL, fetch as blob
+        // If it's a regular URL, we need to proxy the download to avoid CORS issues if the server doesn't allow direct downloads.
+        // For this example, we assume we can fetch it, but in a real-world scenario, a backend endpoint might be needed.
         const response = await fetch(image.url);
         if (!response.ok) throw new Error('Network response was not ok.');
         const blob = await response.blob();
@@ -55,27 +55,30 @@ export function GalleryItem({ image }: GalleryItemProps) {
     }
   };
   
-  const { width, height } = imageDimensions[image.size];
+  const sizeDetails = imageDimensions[image.size];
 
   return (
-    <Card className="overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 group">
-      <CardContent className={cn('p-0 relative', `aspect-[${width}/${height}]`)}>
-        <Image
-          src={image.url}
-          alt={image.prompt}
-          fill
-          sizes="(max-width: 640px) 80vw, (max-width: 1024px) 50vw, 33vw"
-          data-ai-hint="abstract art"
-          className="object-cover group-hover:scale-105 transition-transform duration-300"
-        />
-      </CardContent>
-      <CardFooter className="p-4 flex-col items-start bg-card/80 backdrop-blur-sm">
-        <p className="text-sm text-muted-foreground line-clamp-2">{image.prompt}</p>
-        <Button variant="ghost" size="sm" className="mt-2 -ml-2" onClick={handleDownload}>
+    <TableRow>
+      <TableCell>
+        <div className="relative h-16 w-16 overflow-hidden rounded-md border">
+            <Image
+                src={image.url}
+                alt={image.prompt}
+                fill
+                sizes="10vw"
+                className="object-cover"
+                data-ai-hint="creative image"
+            />
+        </div>
+      </TableCell>
+      <TableCell className="font-medium">{image.prompt}</TableCell>
+      <TableCell className="hidden md:table-cell">{sizeDetails ? sizeDetails.name : image.size}</TableCell>
+      <TableCell className="text-right">
+        <Button variant="ghost" size="sm" onClick={handleDownload}>
           <DownloadCloud className="mr-2 h-4 w-4" />
           Download
         </Button>
-      </CardFooter>
-    </Card>
+      </TableCell>
+    </TableRow>
   );
 }
