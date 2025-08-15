@@ -39,12 +39,7 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
   const [isCopilotLoading, setIsCopilotLoading] = useState(false);
   const [suggestion, setSuggestion] = useState('');
   const [selectedSize, setSelectedSize] = useState<ImageSize>('1024x1024');
-  const [placeholder, setPlaceholder] = useState('');
-
-  useEffect(() => {
-    setPlaceholder(examplePrompts[Math.floor(Math.random() * examplePrompts.length)]);
-  }, []);
-
+  
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -55,6 +50,13 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
       engine: 'pollinations',
     },
   });
+
+  useEffect(() => {
+    // Set a random prompt as the initial value of the form field
+    const randomPrompt = examplePrompts[Math.floor(Math.random() * examplePrompts.length)];
+    form.setValue('prompt', randomPrompt);
+  }, [form]);
+
 
   const handleCopilot = async () => {
     const prompt = form.getValues('prompt');
@@ -128,7 +130,7 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
                 <FormLabel className="font-bold text-lg">Enter Your Prompt</FormLabel>
                 <FormControl>
                   <Textarea
-                    placeholder={placeholder}
+                    placeholder="A cinematic shot of a raccoon in a library..."
                     className="min-h-[100px] resize-none text-base p-4 shadow-lg"
                     {...field}
                   />
@@ -188,8 +190,8 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
           </div>
           
           {selectedDimension && (
-             <div className="flex flex-col md:flex-row gap-4 items-start">
-                <div className="w-full md:w-1/2 lg:w-2/3">
+             <div className="flex flex-col gap-4 items-start">
+                <div className="w-full">
                     <Accordion type="single" collapsible className="w-full">
                       <AccordionItem value="item-1">
                         <AccordionTrigger>
@@ -204,12 +206,14 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
                       </AccordionItem>
                     </Accordion>
                 </div>
-                <div className="w-full md:w-1/2 lg:w-1/3 flex items-center justify-center h-48 bg-muted/50 rounded-lg border border-dashed">
+                <div className="w-full flex items-center justify-center h-48 bg-muted/50 rounded-lg border border-dashed p-4">
                   <div 
-                      className="relative w-full h-full p-2" 
-                      style={{ aspectRatio: `${selectedDimension.width}/${selectedDimension.height}`}}
+                      className="relative w-full h-full"
                   >
-                      <div className="relative w-full h-full overflow-hidden rounded-md border-2 border-dashed">
+                      <div 
+                        className="relative mx-auto h-full overflow-hidden rounded-md border-2 border-dashed"
+                        style={{ aspectRatio: `${selectedDimension.width}/${selectedDimension.height}`}}
+                      >
                            <Image 
                               src={`https://image.pollinations.ai/prompt/${encodeURIComponent(selectedDimension.examplePrompt)}?width=400&seed=42&nologo=true`} 
                               alt={`Example for ${selectedDimension.name}`}
