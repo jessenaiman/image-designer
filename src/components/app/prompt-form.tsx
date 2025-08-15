@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Wand2, Sparkles, Loader2, Info, BrainCircuit } from 'lucide-react';
+import { Wand2, Sparkles, Loader2, Info, BrainCircuit, ChevronDown } from 'lucide-react';
 import Image from 'next/image';
 
 import { Button } from '@/components/ui/button';
@@ -16,9 +16,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 import { useToast } from '@/hooks/use-toast';
 import { getImprovedPrompt, generateImageAction } from '@/app/actions';
 import type { GeneratedImage, ImageSize, GenerationEngine } from '@/lib/types';
-import { imageDimensions, generationEngines } from '@/lib/types';
+import { imageDimensions, generationEngines, examplePrompts } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 const formSchema = z.object({
   prompt: z.string().min(10, 'Please enter a more descriptive prompt (at least 10 characters).'),
@@ -39,6 +39,11 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
   const [isCopilotLoading, setIsCopilotLoading] = useState(false);
   const [suggestion, setSuggestion] = useState('');
   const [selectedSize, setSelectedSize] = useState<ImageSize>('1024x1024');
+  const [placeholder, setPlaceholder] = useState('');
+
+  useEffect(() => {
+    setPlaceholder(examplePrompts[Math.floor(Math.random() * examplePrompts.length)]);
+  }, []);
 
   const { toast } = useToast();
 
@@ -63,7 +68,7 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
     }
 
     setIsCopilotLoading(true);
-    const result = await getImprovedPrompt(prompt);
+    const result = await getImprovedPrompt({ prompt });
     setIsCopilotLoading(false);
 
     if (result.success && result.improvedPrompt) {
@@ -123,7 +128,7 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
                 <FormLabel className="font-bold text-lg">Enter Your Prompt</FormLabel>
                 <FormControl>
                   <Textarea
-                    placeholder="A cinematic shot of a raccoon in a library, wearing a monocle, style of Wes Anderson..."
+                    placeholder={placeholder}
                     className="min-h-[100px] resize-none text-base p-4 shadow-lg"
                     {...field}
                   />
@@ -167,7 +172,7 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {Object.entries(generationEngines).map(([key, { name, description }]) => (
+                      {Object.entries(generationEngines).map(([key, { name }]) => (
                           <SelectItem key={key} value={key}>
                             <div className="flex items-center gap-2">
                                 <BrainCircuit className="h-4 w-4" />
@@ -183,29 +188,40 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
           </div>
           
           {selectedDimension && (
-            <Alert className="mt-4 shadow-md">
-              <Info className="h-5 w-5" />
-              <AlertTitle>{selectedDimension.name} - Use Cases</AlertTitle>
-              <AlertDescription>
-                <div className="flex flex-col md:flex-row gap-4 mt-2">
-                  <div className="md:w-2/3">
-                    <p className="text-sm">{selectedDimension.description}</p>
-                  </div>
-                  <div className="md:w-1/3">
-                    <div className={cn("relative w-full overflow-hidden rounded-md border", `aspect-[${selectedDimension.width}/${selectedDimension.height}]`)}>
-                      <Image 
-                        src={`https://image.pollinations.ai/prompt/${encodeURIComponent(selectedDimension.examplePrompt)}?width=400&seed=42&nologo=true`} 
-                        alt={`Example for ${selectedDimension.name}`}
-                        fill
-                        sizes="33vw"
-                        data-ai-hint="illustration"
-                        className="object-cover"
-                      />
-                    </div>
+             <div className="flex flex-col md:flex-row gap-4 items-start">
+                <div className="w-full md:w-1/2 lg:w-2/3">
+                    <Accordion type="single" collapsible className="w-full">
+                      <AccordionItem value="item-1">
+                        <AccordionTrigger>
+                           <div className="flex items-center text-sm">
+                               <Info className="h-4 w-4 mr-2" />
+                               <span>{selectedDimension.name} - Use Cases</span>
+                           </div>
+                        </AccordionTrigger>
+                        <AccordionContent className="text-sm text-muted-foreground pr-2">
+                          {selectedDimension.description}
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                </div>
+                <div className="w-full md:w-1/2 lg:w-1/3 flex items-center justify-center h-48 bg-muted/50 rounded-lg border border-dashed">
+                  <div 
+                      className="relative w-full h-full p-2" 
+                      style={{ aspectRatio: `${selectedDimension.width}/${selectedDimension.height}`}}
+                  >
+                      <div className="relative w-full h-full overflow-hidden rounded-md border-2 border-dashed">
+                           <Image 
+                              src={`https://image.pollinations.ai/prompt/${encodeURIComponent(selectedDimension.examplePrompt)}?width=400&seed=42&nologo=true`} 
+                              alt={`Example for ${selectedDimension.name}`}
+                              fill
+                              sizes="(max-width: 768px) 100vw, 33vw"
+                              data-ai-hint="illustration"
+                              className="object-cover"
+                          />
+                      </div>
                   </div>
                 </div>
-              </AlertDescription>
-            </Alert>
+            </div>
           )}
 
           <div className="flex flex-col sm:flex-row gap-4 mt-6">

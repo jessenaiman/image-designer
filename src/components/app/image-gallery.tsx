@@ -1,52 +1,73 @@
+
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { GalleryItem } from '@/components/app/gallery-item';
+import { useState } from 'react';
+import Image from 'next/image';
 import type { GeneratedImage } from '@/lib/types';
-import { Trash2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import { imageDimensions } from '@/lib/types';
 
 type ImageGalleryProps = {
   images: GeneratedImage[];
-  onClearGallery: () => void;
 };
 
-export function ImageGallery({ images, onClearGallery }: ImageGalleryProps) {
+export function ImageGallery({ images }: ImageGalleryProps) {
+  const [imageToView, setImageToView] = useState<GeneratedImage | null>(null);
+
   return (
-    <Card className="w-full shadow-lg">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Your Creations</CardTitle>
-        <Button variant="destructive" size="sm" onClick={onClearGallery}>
-          <Trash2 className="mr-2 h-4 w-4" />
-          Clear Gallery
-        </Button>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[80px]">Preview</TableHead>
-              <TableHead>Prompt</TableHead>
-              <TableHead className="hidden md:table-cell w-[150px]">Size</TableHead>
-              <TableHead className="text-right w-[140px]">Action</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {images.length > 0 ? (
-              images.map(image => (
-                <GalleryItem key={image.id} image={image} />
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center">
-                  No images generated yet.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+    <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {images.map(image => {
+          const dims = imageDimensions[image.size];
+          return (
+            <Card 
+              key={image.id} 
+              className="overflow-hidden cursor-pointer group"
+              onClick={() => setImageToView(image)}
+            >
+              <CardContent className="p-0">
+                <div 
+                    className="relative w-full" 
+                    style={{ aspectRatio: `${dims.width}/${dims.height}`}}
+                >
+                  <Image
+                    src={image.url}
+                    alt={image.prompt}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                   <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                   <p className="absolute bottom-2 left-2 right-2 text-white text-xs p-2 bg-black/50 rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 truncate">
+                      {image.prompt}
+                   </p>
+                </div>
+              </CardContent>
+            </Card>
+          )
+        })}
+      </div>
+
+      <Dialog open={!!imageToView} onOpenChange={() => setImageToView(null)}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Image Preview</DialogTitle>
+          </DialogHeader>
+          {imageToView && (
+             <div className="relative mt-4" style={{aspectRatio: `${imageToView.size.split('x')[0]} / ${imageToView.size.split('x')[1]}`}}>
+                <Image
+                    src={imageToView.url}
+                    alt={imageToView.prompt}
+                    fill
+                    sizes="90vw"
+                    className="object-contain rounded-md"
+                />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

@@ -35,6 +35,16 @@ export const imageDimensions: {
   },
 };
 
+export const examplePrompts = [
+    "A cinematic shot of a raccoon in a library, wearing a monocle, style of Wes Anderson...",
+    "A synthwave-style illustration of a sports car driving into a sunset.",
+    "A photorealistic image of a cat wearing a tiny wizard hat, studying a glowing crystal ball.",
+    "An oil painting of a bouquet of impossible flowers in a vase.",
+    "A vibrant, detailed illustration of a bustling cyberpunk market street at night.",
+    "A logo for a coffee shop named 'The Alchemist's Brew', featuring a crescent moon and a coffee cup.",
+    "A beautiful watercolor painting of a serene Japanese garden with a koi pond.",
+];
+
 export type GenerationEngine = 'pollinations' | 'genkit';
 
 export const generationEngines: {
