@@ -1,10 +1,12 @@
+
 'use client';
 
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Wand2, Sparkles, Loader2 } from 'lucide-react';
+import { Wand2, Sparkles, Loader2, Info } from 'lucide-react';
+import Image from 'next/image';
 
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,6 +17,8 @@ import { useToast } from '@/hooks/use-toast';
 import { getImprovedPrompt, generateImageAction } from '@/app/actions';
 import type { GeneratedImage, ImageSize } from '@/lib/types';
 import { imageDimensions } from '@/lib/types';
+import { cn } from '@/lib/utils';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const formSchema = z.object({
   prompt: z.string().min(10, 'Please enter a more descriptive prompt (at least 10 characters).'),
@@ -31,6 +35,8 @@ type PromptFormProps = {
 export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps) {
   const [isCopilotLoading, setIsCopilotLoading] = useState(false);
   const [suggestion, setSuggestion] = useState('');
+  const [selectedSize, setSelectedSize] = useState<ImageSize>('1024x1024');
+
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -90,6 +96,14 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
         setGenerating(false);
     }
   };
+
+  const handleSizeChange = (value: string) => {
+    const newSize = value as ImageSize;
+    setSelectedSize(newSize);
+    form.setValue('size', newSize, { shouldValidate: true });
+  }
+
+  const selectedDimension = imageDimensions[selectedSize];
   
   return (
     <>
@@ -118,7 +132,7 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
                 name="size"
                 render={({ field }) => (
                   <FormItem className="md:col-span-1">
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={handleSizeChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger className="h-12 shadow-md">
                           <SelectValue placeholder="Select image dimensions" />
@@ -148,12 +162,41 @@ export function PromptForm({ setGenerating, onImageGenerated }: PromptFormProps)
                     )}
                     AI Co-pilot
                 </Button>
-                <Button type="submit" className="w-full h-12 shadow-md flex-1 group">
+                <Button type="submit" className="w-full h-12 shadow-md flex-1 group" disabled={form.formState.isSubmitting}>
+                  {form.formState.isSubmitting ? (
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  ) : (
                     <Wand2 className="mr-2 h-5 w-5 group-hover:rotate-12 transition-transform" />
-                    Generate
+                  )}
+                  Generate
                 </Button>
             </div>
           </div>
+          {selectedDimension && (
+            <Alert className="mt-4 shadow-md">
+              <Info className="h-5 w-5" />
+              <AlertTitle>{selectedDimension.name} - Use Cases</AlertTitle>
+              <AlertDescription>
+                <div className="flex flex-col md:flex-row gap-4 mt-2">
+                  <div className="md:w-2/3">
+                    <p className="text-sm">{selectedDimension.description}</p>
+                  </div>
+                  <div className="md:w-1/3">
+                    <div className={cn("relative w-full overflow-hidden rounded-md border", `aspect-[${selectedDimension.width}/${selectedDimension.height}]`)}>
+                      <Image 
+                        src={`https://image.pollinations.ai/prompt/${encodeURIComponent(selectedDimension.examplePrompt)}?width=400&seed=42&nologo=true`} 
+                        alt={`Example for ${selectedDimension.name}`}
+                        fill
+                        sizes="33vw"
+                        data-ai-hint="illustration"
+                        className="object-cover"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
         </form>
       </Form>
 

@@ -1,11 +1,38 @@
+
 import { z } from 'zod';
 
 export type ImageSize = '1024x1024' | '1024x1792' | '1792x1024';
 
-export const imageDimensions: { [key in ImageSize]: { width: number; height: number; name: string } } = {
-  '1024x1024': { width: 1024, height: 1024, name: 'Square' },
-  '1024x1792': { width: 1024, height: 1792, name: 'Portrait' },
-  '1792x1024': { width: 1792, height: 1024, name: 'Banner' },
+export const imageDimensions: { 
+  [key in ImageSize]: { 
+    width: number; 
+    height: number; 
+    name: string;
+    description: string;
+    examplePrompt: string;
+  } 
+} = {
+  '1024x1024': { 
+    width: 1024, 
+    height: 1024, 
+    name: 'Square (1:1)',
+    description: 'The square format is versatile and well-balanced. It\'s ideal for profile pictures, social media posts (like Instagram), and logos. It ensures your subject is the center of attention without any cropping issues on most platforms.',
+    examplePrompt: 'A majestic lion face, detailed, portrait'
+  },
+  '1024x1792': { 
+    width: 1024, 
+    height: 1792, 
+    name: 'Portrait (9:16)',
+    description: 'The portrait orientation is perfect for full-body shots, character designs, and mobile-first content like stories or pins. It provides ample vertical space to showcase details from top to bottom, drawing the viewer\'s eye upward.',
+    examplePrompt: 'A futuristic cityscape at night, neon lights, flying cars'
+  },
+  '1792x1024': { 
+    width: 1792, 
+    height: 1024, 
+    name: 'Banner (16:9)',
+    description: 'The banner or landscape format is the standard for widescreen displays, hero images on websites, and video thumbnails. It creates a cinematic feel and is excellent for capturing wide scenes, landscapes, and group shots.',
+    examplePrompt: 'An epic fantasy battle with dragons and knights'
+  },
 };
 
 export interface GeneratedImage {

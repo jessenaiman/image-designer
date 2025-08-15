@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -28,7 +29,9 @@ export default function Home() {
     setImages(prevImages => {
       const newImages = [image, ...prevImages];
       try {
-        localStorage.setItem('generatedImages', JSON.stringify(newImages));
+        if (typeof window !== 'undefined' && window.localStorage) {
+          localStorage.setItem('generatedImages', JSON.stringify(newImages));
+        }
       } catch (error) {
         console.error('Failed to save images to localStorage', error);
       }
@@ -40,7 +43,9 @@ export default function Home() {
   const handleClearGallery = () => {
     setImages([]);
     try {
-      localStorage.removeItem('generatedImages');
+       if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.removeItem('generatedImages');
+      }
     } catch (error) {
       console.error('Failed to clear images from localStorage', error);
     }

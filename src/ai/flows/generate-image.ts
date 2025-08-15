@@ -23,24 +23,32 @@ const generateImageFlow = ai.defineFlow(
   },
   async (input) => {
     const { width, height } = imageDimensions[input.size];
+    const encodedPrompt = encodeURIComponent(input.prompt);
+    
+    // Using Pollinations.ai API
+    const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=42&nologo=true`;
 
-    const { media } = await ai.generate({
-      model: 'googleai/gemini-2.0-flash-preview-image-generation',
-      prompt: input.prompt,
-      config: {
-        responseModalities: ['TEXT', 'IMAGE'],
-        // Using fixed dimensions as aspectRatio is not fully supported
-        // and can lead to unexpected image sizes.
-        // aspectRatio: `${width}:${height}`
-      },
-    });
+    try {
+        const response = await fetch(imageUrl);
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Pollinations API Error: ${errorText}`);
+        }
+        
+        const imageBuffer = await response.arrayBuffer();
+        const base64Image = Buffer.from(imageBuffer).toString('base64');
+        
+        // Determine mime type from response headers if possible, otherwise default.
+        const contentType = response.headers.get('content-type') || 'image/jpeg';
+        
+        const dataUrl = `data:${contentType};base64,${base64Image}`;
 
-    if (!media.url) {
-        throw new Error('Image generation failed to return a data URL.');
+        return {
+            url: dataUrl,
+        };
+    } catch (error) {
+        console.error('Error fetching from Pollinations.ai:', error);
+        throw new Error('Failed to generate image using Pollinations.ai.');
     }
-
-    return {
-      url: media.url,
-    };
   }
 );
